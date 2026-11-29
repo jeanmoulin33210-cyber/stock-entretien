@@ -4447,7 +4447,7 @@ function projectionTesterState(t,total){
   const validated=testerValidated(t);
   if(validated)return {label:'Terminé ✓',cls:'done'};
   if(total>0&&done>=total)return {label:'À valider',cls:'running'};
-  if(done>0)return {label:'En dégustation',cls:'running'};
+  if(done>0||projectionCriterionProgressV650(t).some(r=>r.criteria.some(c=>c.done)))return {label:'En dégustation',cls:'running'};
   return {label:'Pas commencé',cls:'waiting'};
 }
 function projectionProgressData(){
@@ -4459,7 +4459,7 @@ function projectionProgressData(){
   for(let t=1;t<=totalTesters;t++){
     const completed=testerCompleted(t);
     if(testerValidated(t))done++;
-    else if(completed>0)running++;
+    else if(completed>0||projectionCriterionProgressV650(t).some(r=>r.criteria.some(c=>c.done)))running++;
     else waiting++;
   }
 
@@ -4468,6 +4468,62 @@ function projectionProgressData(){
   const pct=maxEvaluations?Math.round(completedEvaluations/maxEvaluations*100):0;
 
   return {totalTesters,totalSamplesCount,done,running,waiting,completedEvaluations,maxEvaluations,pct};
+}
+/* V650: only completion flags are projected; notes and comments stay private.
+   Keep existing nodes so refreshes never restart validation animations. */
+function projectionCriterionProgressV650(t){
+  const tester=state.testers?.[t];
+  return (state.config.products||[]).flatMap(p=>(p.samples||[]).map(sample=>{
+    const answer=tester?.answers?.[sampleKey(p.id,sample.id)];
+    const questions=juryQuestions(state.config,p);
+    return {key:sampleKey(p.id,sample.id),label:p.name+' · Échantillon '+sample.id,
+      criteria:questions.map((q,i)=>({label:q.title,done:answer?.choices?.[i]!==null&&answer?.choices?.[i]!==undefined}))};
+  }));
+}
+function projectionLeafSealV650(){
+  const seal=document.createElement('span');seal.className='projection-leaf-seal-v650';
+  seal.setAttribute('aria-hidden','true');return seal;
+}
+function renderProjectionCriteriaV650(d){
+  const grid=$('#projectionTesterGrid');if(!grid)return;
+  const context=JSON.stringify([state.config._juryInstanceId,state.config._preparedId,state.config._shareSessionId,
+    typeof cloudCfg!=='undefined'?cloudCfg?.sessionId:null,
+    state.config.products.map(p=>[p.id,p.samples.map(s=>s.id),juryQuestions(state.config,p).map(q=>q.title)])]);
+  if(grid.dataset.juryContext!==context){grid.replaceChildren();grid.dataset.juryContext=context;}
+  for(let t=1;t<=d.totalTesters;t++){
+    const rows=projectionCriterionProgressV650(t),st=projectionTesterState(t,d.totalSamplesCount);
+    let card=grid.querySelector('[data-leaf-tester="'+t+'"]');
+    if(!card){
+      card=document.createElement('div');card.dataset.leafTester=t;
+      card.innerHTML='<div class="projection-tester-avatar-v608"></div><strong></strong><span class="projection-leaf-status-v650"></span><div class="projection-criteria-v650"></div>';
+      card.firstElementChild.appendChild(projectionLeafSealV650());
+      const container=card.querySelector('.projection-criteria-v650');
+      rows.forEach(row=>{
+        const section=document.createElement('section'),label=document.createElement('p'),criteria=document.createElement('div');
+        label.textContent=row.label;criteria.className='projection-criteria-row-v650';section.append(label,criteria);
+        row.criteria.forEach(c=>{
+          const item=document.createElement('div');item.className='projection-criterion-v650';
+          const mark=projectionLeafSealV650(),text=document.createElement('span');text.textContent=c.label;
+          item.append(mark,text);criteria.append(item);
+        });container.append(section);
+      });grid.append(card);
+    }
+    card.className='projection-tester-card '+st.cls;
+    card.querySelector('strong').textContent=state.testers?.[t]?.name||'Testeur '+t;
+    const marks=card.querySelectorAll('.projection-criterion-v650');
+    const flags=rows.flatMap(r=>r.criteria);let count=0;
+    flags.forEach((c,i)=>{
+      if(c.done)count++;
+      marks[i].classList.toggle('answered',c.done);
+      marks[i].setAttribute('aria-label',c.label+' : '+(c.done?'renseigné':'en attente'));
+    });
+    card.querySelector('.projection-leaf-status-v650').textContent=st.cls==='done'?'Fiche validée':
+      count?count+' / '+flags.length+' critères renseignés'+(count===flags.length?' · à valider':' · en dégustation'):st.label;
+    card.firstElementChild.classList.toggle('leaf-validated',st.cls==='done');
+  }
+  grid.querySelectorAll('[data-leaf-tester]').forEach(card=>{if(Number(card.dataset.leafTester)>d.totalTesters)card.remove();});
+  const thanks=$('#projectionSlideThanksV608 .projection-thanks-icon-v608');
+  if(thanks&&!thanks.querySelector('.projection-leaf-seal-v650')){thanks.replaceChildren(projectionLeafSealV650());}
 }
 function renderProjectionData(){
   if(!$('#projectionView')?.classList.contains('active'))return;
@@ -4502,17 +4558,7 @@ function renderProjectionData(){
     d.completedEvaluations?d.completedEvaluations+' fiche'+(d.completedEvaluations>1?'s':'')+' sur '+d.maxEvaluations+' renseignées · pensez à signer à la fin.':'Installez-vous, scannez votre QR code et commencez à votre rythme.';
   const clock=$('#projectionClock');
   if(clock)clock.textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-  const grid=$('#projectionTesterGrid');
-  if(grid){
-    const cards=[];
-    for(let t=1;t<=d.totalTesters;t++){
-      const st=projectionTesterState(t,d.totalSamplesCount);
-      const pct=Math.max(0,Math.min(100,Math.round(testerCompleted(t)/d.totalSamplesCount*100)));
-      cards.push('<div class="projection-tester-card '+st.cls+(newlyValidated.includes(t)?' projection-new-validation-v609':'')+'"><div class="projection-tester-avatar-v608" aria-hidden="true">'+(st.cls==='done'?'✓':t)+'</div><strong>'+escapeHtml(state.testers?.[t]?.name||'Testeur '+t)+'</strong><span>'+escapeHtml(st.label)+'</span><div class="projection-tester-progress" role="progressbar" aria-label="Fiches renseignées" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><div class="projection-tester-progress-fill" style="width:'+pct+'%"></div></div></div>');
-    }
-    const html=cards.join('');
-    if(grid.innerHTML!==html)grid.innerHTML=html;
-  }
+  renderProjectionCriteriaV650(d);
   const tip=PROJECTION_TIPS_V608[Math.max(0,Math.floor((Date.now()-projectionOpenedAtV608)/12000))%PROJECTION_TIPS_V608.length];
   const tipTitle=$('#projectionTipTitleV608'),tipText=$('#projectionTipTextV608');
   if(tipTitle)tipTitle.textContent=tip[0];
@@ -4547,9 +4593,8 @@ function setProjectionSlide(index,restartTimer=true){
   projectionSlideIndex=((index%slides.length)+slides.length)%slides.length;
 
   ['projectionSlideProgress','projectionSlideTesters','projectionSlideResults','projectionSlideThanksV608'].forEach(id=>{
-    $('#'+id)?.classList.remove('active');
+    $('#'+id)?.classList.toggle('active',id===slides[projectionSlideIndex]);
   });
-  $('#'+slides[projectionSlideIndex])?.classList.add('active');
 
   renderProjectionDots();
   if(restartTimer&&projectionAutoRotate)startProjectionRotateTimer();
