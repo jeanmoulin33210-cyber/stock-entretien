@@ -22,7 +22,7 @@
   const KEYS=['jm_test_culinaire_admin_token_v1','jm_test_culinaire_owner_token_v1','jm_test_culinaire_param_v2','jm_test_culinaire_archives_v1','jm_test_culinaire_custom_templates_v1','jm_test_culinaire_market2026_personal_v1','jm_tc_prepared_jurys_v97','jm_test_culinaire_prepared_v97','jm_test_culinaire_sample_master_v1','jm_test_culinaire_sample_master_meta_v1','jm_test_culinaire_sample_products_v1','jm_test_culinaire_sample_lot_history_v178'];
   if(typeof module==='object'&&module.exports){module.exports={memoryStorage,KEYS};return;}
   const boot=root.__JURY_DEMO_BOOT;
-  if(!boot||!/^S(?:[1-9]|1[0-2])$/.test(boot.school)||root.parent===root)return;
+  if(!boot||!/^S(?:[1-9]|[12][0-9]|30)$/.test(boot.school)||root.parent===root)return;
   let timer,dirty=false;
   const snapshot=()=>Object.fromEntries(KEYS.map(k=>[k,local.getItem(k)]).filter(([,v])=>v!==null));
   const send=()=>{clearTimeout(timer);timer=null;root.parent.postMessage({kind:'jury-demo-state',school:boot.school,nonce:boot.nonce,payload:snapshot()},boot.origin);};

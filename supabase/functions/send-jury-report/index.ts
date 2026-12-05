@@ -9,7 +9,7 @@ export async function canSendReport(user:{id?:string;email_confirmed_at?:string;
   if(!user?.id||!user.email_confirmed_at||user.is_anonymous)return false;
   if(user.id==='1ea24b40-a93d-418d-a363-4d55d1bd8feb')return true;
   try{
-    if(/^S(?:[1-9]|1[0-2])$/.test(school)){
+    if(/^S(?:[1-9]|[12][0-9]|30)$/.test(school)){
       const schoolUrl=Deno.env.get('SUPABASE_URL')+'/rest/v1/jury_school_trials?select=school,email,enabled&school=eq.'+encodeURIComponent(school)+'&enabled=eq.true';
       const response=await fetch(schoolUrl,{headers:{Authorization:authorization,apikey:Deno.env.get('SUPABASE_ANON_KEY')!}});
       if(response.ok){

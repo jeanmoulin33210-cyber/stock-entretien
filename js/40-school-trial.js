@@ -50,7 +50,7 @@
   }
 
   function seed(school){
-    if(!/^S(?:[1-9]|1[0-2])$/.test(school))throw new Error('Établissement inconnu.');
+    if(!/^S(?:[1-9]|[12][0-9]|30)$/.test(school))throw new Error('Établissement inconnu.');
     const number=String(100+Number(school.slice(1))),name='Produit fictif '+school.slice(1);
     const meta={lotNumber:number,lotTitle:'Essai du lycée '+school,supplierNames:['Fournisseur fictif '+school],supplierResponseCount:1,productName:name};
     const products=[{name,samples:[{id:'',supplier:''}]}];
@@ -218,7 +218,7 @@
       school=null;await loadRows();
       const box=el('demoContentV452');box.replaceChildren();
       const intro=document.createElement('p');
-      intro.textContent='Les établissements autorisés pour votre compte sont affichés ci-dessous. Les comptes de test 1 à 12 sont ouverts.';box.appendChild(intro);
+      intro.textContent='Les établissements autorisés pour votre compte sont affichés ci-dessous. Chaque compte activé dispose de son espace établissement.';box.appendChild(intro);
       for(const row of rows){
         const card=document.createElement('section');card.className='demo-school-card';
         const title=document.createElement('h3');title.textContent=row.label;card.appendChild(title);
@@ -304,7 +304,7 @@
       const boot=doc.createElement('script');
       boot.textContent='window.__JURY_DEMO_BOOT='+JSON.stringify({school:next,label:row.label,origin:location.origin,nonce,payload:initialPayload,target,integrated}).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+';';
       csp.after(boot);
-      const isolate=doc.createElement('script');isolate.src='js/00-school-trial-sandbox.js?build=572-enable-article-pdf';boot.after(isolate);
+      const isolate=doc.createElement('script');isolate.src='js/00-school-trial-sandbox.js?build=606-thirty-establishments';boot.after(isolate);
       frame=document.createElement('iframe');frame.title='Logiciel — '+row.label+' — essai';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-modals allow-downloads');frame.setAttribute('allow','web-share');
       frame.style.cssText='width:100%;height:calc(100dvh - 200px);min-height:400px;border:1px solid #d1dbc2;border-radius:12px;background:#f3f6ef';
       el('demoContentV452').replaceChildren(frame);

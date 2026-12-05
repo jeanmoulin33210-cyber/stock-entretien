@@ -4,7 +4,7 @@
  'use strict';
  const PREF='jm_tc_account_v385';
  const parse=(s,f)=>{try{return JSON.parse(s)||f}catch(e){return f}};
- const schoolEmail=email=>/^jury-test(?:[1-9]|1[0-2])@mailo\.com$/.test(String(email||'').toLowerCase());
+ const schoolEmail=email=>/^jury-test(?:[1-9]|[12][0-9]|30)@mailo\.com$/.test(String(email||'').toLowerCase());
  const logical=(name,products)=>String(name||'').trim().toLowerCase()+'|'+(products||[]).map(p=>String(p.name||'').trim().toLowerCase()).sort().join('|');
  function sheetProgress(st){
   const c=st.config||{};
