@@ -8,12 +8,12 @@ const api=require(path.join(dir,'40-school-trial.js'));
 const {memoryStorage}=require(path.join(dir,'00-school-trial-sandbox.js'));
 const {allowed,passwordOK}=require(path.join(dir,'41-school-login.js'));
 test('each establishment starts with its own lot, without owner credentials',()=>{
- for(let n=1;n<=12;n++){
+ for(let n=1;n<=30;n++){
   const p=api.seed('S'+n);assert.equal(api.validPayload(p),true);
   const meta=JSON.parse(p.jm_test_culinaire_sample_master_meta_v1);assert.equal(meta.lotNumber,String(100+n));
   assert.equal(JSON.stringify(p).includes('ownerToken'),false);
  }
- assert.throws(()=>api.seed('A'));
+ for(const id of ['A','S0','S01','S31','S41'])assert.throws(()=>api.seed(id));
  assert.equal(api.validPayload({unknown:'value'}),false);
  assert.equal(api.validPayload({jm_test_culinaire_archives_v1:[]}),false);
 });

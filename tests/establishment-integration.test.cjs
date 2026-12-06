@@ -31,7 +31,8 @@ test('opening a school jury selects only the requested record and fails if it wa
 });
 test('school account recognition is limited to the configured trial addresses',()=>{
  assert.ok(isSchoolEmail('jury-test1@mailo.com'));assert.ok(isSchoolEmail('JURY-TEST12@MAILO.COM'));
- assert.equal(isSchoolEmail('jury-test13@mailo.com'),false);assert.equal(isSchoolEmail('jeanmoulin33210@gmail.com'),false);
+ for(let n=1;n<=30;n++)assert.ok(isSchoolEmail('jury-test'+n+'@mailo.com'));
+ for(const email of ['jury-test0@mailo.com','jury-test01@mailo.com','jury-test31@mailo.com','jury-test41@mailo.com','jury-test21@example.com'])assert.equal(isSchoolEmail(email),false);assert.equal(isSchoolEmail('jeanmoulin33210@gmail.com'),false);
 });
 test('normal result controls initialize when the retired report-note button is absent',()=>{
  const line=fs.readFileSync(path.join(__dirname,'../js/05-application-principale.js'),'utf8').split('\n').find(l=>l.startsWith("$('#simpleResultsPdfBtn').onclick"));
